@@ -46,15 +46,84 @@ def validation_message(e: ValidationError) -> str:
 
 
 # TODO 8-1: render_detail(request, conn, user_id, msg="", error="", status_code=200)
+def render_detail(request: Request, conn, user_id: int, msg: str = "", error: str = "", status_code: int = 200):  # claude
+    user = services.get_user_or_404(conn, user_id)  # claude
+    return templates.TemplateResponse(  # claude
+        request, "detail.html", {"user": user, "msg": msg, "error": error}, status_code=status_code  # claude
+    )  # claude
+
 
 # TODO 8-2: page_index          GET  /
+@router.get("/")  # claude
+def page_index(request: Request, msg: str = "", conn=Depends(get_db)):  # claude
+    return templates.TemplateResponse(  # claude
+        request, "index.html", {"users": crud.get_users(conn), "msg": MESSAGES.get(msg, "")}  # claude
+    )  # claude
+
 
 # TODO 8-3: page_signup_form    GET  /signup                (conn 불필요)
+@router.get("/signup")  # claude
+def page_signup_form(request: Request):  # claude
+    return templates.TemplateResponse(request, "signup.html", {"error": "", "form": {}})  # claude
+
 
 # TODO 8-4: page_signup         POST /signup                (Form: name, phone, password)
+@router.post("/signup")  # claude
+def page_signup(  # claude
+    request: Request,  # claude
+    name: str = Form(...),  # claude
+    phone: str = Form(...),  # claude
+    password: str = Form(...),  # claude
+    conn=Depends(get_db),  # claude
+):  # claude
+    form = {"name": name, "phone": phone}  # claude
+    try:  # claude
+        services.signup(conn, UserCreate(name=name, phone=phone, password=password))  # claude
+    except ValidationError as e:  # claude
+        return templates.TemplateResponse(  # claude
+            request, "signup.html", {"error": validation_message(e), "form": form}, status_code=400  # claude
+        )  # claude
+    except HTTPException as e:  # claude
+        return templates.TemplateResponse(  # claude
+            request, "signup.html", {"error": e.detail, "form": form}, status_code=e.status_code  # claude
+        )  # claude
+    return RedirectResponse("/?msg=signup", status_code=303)  # claude
+
 
 # TODO 8-5: page_detail         GET  /users/{user_id}
+@router.get("/users/{user_id}")  # claude
+def page_detail(request: Request, user_id: int, msg: str = "", conn=Depends(get_db)):  # claude
+    return render_detail(request, conn, user_id, msg=MESSAGES.get(msg, ""))  # claude
+
 
 # TODO 8-6: page_change_password POST /users/{user_id}/password  (Form: current_password, new_password)
+@router.post("/users/{user_id}/password")  # claude
+def page_change_password(  # claude
+    request: Request,  # claude
+    user_id: int,  # claude
+    current_password: str = Form(...),  # claude
+    new_password: str = Form(...),  # claude
+    conn=Depends(get_db),  # claude
+):  # claude
+    try:  # claude
+        body = PasswordUpdate(current_password=current_password, new_password=new_password)  # claude
+        services.change_password(conn, user_id, body.current_password, body.new_password)  # claude
+    except ValidationError as e:  # claude
+        return render_detail(request, conn, user_id, error=validation_message(e), status_code=400)  # claude
+    except HTTPException as e:  # claude
+        if e.status_code == 404:  # claude
+            raise  # claude
+        return render_detail(request, conn, user_id, error=e.detail, status_code=e.status_code)  # claude
+    return RedirectResponse(f"/users/{user_id}?msg=password", status_code=303)  # claude
+
 
 # TODO 8-7: page_withdraw       POST /users/{user_id}/delete    (Form: password)
+@router.post("/users/{user_id}/delete")  # claude
+def page_withdraw(request: Request, user_id: int, password: str = Form(...), conn=Depends(get_db)):  # claude
+    try:  # claude
+        services.withdraw(conn, user_id, password)  # claude
+    except HTTPException as e:  # claude
+        if e.status_code == 404:  # claude
+            raise  # claude
+        return render_detail(request, conn, user_id, error=e.detail, status_code=e.status_code)  # claude
+    return RedirectResponse("/?msg=deleted", status_code=303)  # claude
