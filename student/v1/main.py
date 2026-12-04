@@ -55,13 +55,17 @@ from pydantic import BaseModel, Field, ValidationError
 #   database    : "fastapi_db"
 #   charset     : "utf8mb4"                          (한글·이모지 저장)
 #   cursorclass : pymysql.cursors.DictCursor        (결과를 dict로 받기)
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
 DB_CONFIG = {
     # 여기에 작성
-    "host" : "127.0.0.1",
-    "port" : 3306,
-    "user" : "root",
-    "password" : "mysql1234",
-    "database" : "fastapi_db1",
+    "host" : os.getenv("MYSQL_HOST", "127.0.0.1"),
+    "port" : os.getenv("MYSQL_PORT", 3306),
+    "user" : os.getenv("MYSQL_USER", "root"),
+    "password" : os.getenv("MYSQL_PASSWORD", "mysql1234"),
+    "database" : os.getenv("MYSQL_DATABASE", "fastapi_db1"),
     "charset"  : "utf8mb4" ,
     "cursorclass" : pymysql.cursors.DictCursor, 
 }
@@ -160,9 +164,9 @@ class UserCreate(BaseModel):
     #   name     : str, 필수, 1~50자          Field(..., min_length=1, max_length=50)
     #   phone    : str, 필수, PHONE_PATTERN    Field(..., pattern=PHONE_PATTERN)
     #   password : str, 필수, 8~20자
-    name : str = Field(..., min_length=1, max_length=50 , examples=["홍길동"])
-    phone : str = Field(..., pattern=PHONE_PATTERN, examples=["010-1234-5678"])
-    password: str = Field(..., min_length=8, max_length=20, examples=["pass1234"])
+    name : str = Field(..., min_length=1, max_length=50)
+    phone : str = Field(..., pattern=PHONE_PATTERN)
+    password: str = Field(..., min_length=8, max_length=20)
 
 
 
